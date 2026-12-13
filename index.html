@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EDEME</title>
+<!--
+  CARREGADOR DO SITE EDEME - versão 1.0 - 04/12/2026
+  Cole este código UMA ÚLTIMA VEZ no Google Sites (Incorporar > Código),
+  no lugar do código grande do site. Depois disso o site é buscado sozinho
+  do Google Drive (pasta "EDEME - Codigo do sistema/site", vale o arquivo mais novo),
+  pelo Backend. Quando o Claude muda o site, você só recarrega a página.
+-->
+<style>
+  html,body{margin:0;height:100%;background:#0a1630;color:#cfe0ff;font-family:Segoe UI,Arial,sans-serif}
+  #ldr{display:flex;height:100%;align-items:center;justify-content:center;flex-direction:column;gap:14px}
+  #ldr .r{width:38px;height:38px;border:4px solid #23407a;border-top-color:#4fa3ff;border-radius:50%;animation:g 0.9s linear infinite}
+  #ldr .t{font-size:14px;opacity:.85;text-align:center;padding:0 20px}
+  @keyframes g{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="ldr"><div class="r"></div><div class="t" id="ldrMsg">Carregando o painel…</div></div>
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbxWVlW2Dn4Qd9cJnzhYt-5JvLrmw9V_gw1NaaTtM26u0rPZ4pRQNdYbFAk-q1Ipku2L/exec';
+  var CAIXA = 'edeme-site-codigo';
+  var ENDERECO = '/__edeme_site__';
+  var ESPERA_VERSAO = 3000; // ms esperando a resposta "qual é a versão atual"
+  var pronto = false;
+
+  function mostrar(html) {
+    if (pronto) return;
+    pronto = true;
+    document.open();
+    document.write(html);
+    document.close();
+  }
+  function msg(t) { var m = document.getElementById('ldrMsg'); if (m) m.textContent = t; }
+
+  function lerGuardado() {
+    try {
+      if (!window.caches) return Promise.resolve(null);
+      return caches.open(CAIXA).then(function (c) { return c.match(ENDERECO); }).then(function (r) {
+        if (!r) return null;
+        var v = r.headers.get('x-versao');
+        return r.text().then(function (h) { return h ? { v: v, h: h } : null; });
+      }).catch(function () { return null; });
+    } catch (e) { return Promise.resolve(null); }
+  }
+  function guardar(v, html) {
+    try {
+      if (!window.caches) return;
+      caches.open(CAIXA).then(function (c) {
+        return c.put(ENDERECO, new Response(html, { headers: { 'Content-Type': 'text/html', 'x-versao': v } }));
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  function pedir(tipo) {
+    return fetch(API + '?tipo=' + tipo + '&_=' + Date.now()).then(function (r) { return r.json(); });
+  }
+  function baixar(guardado) {
+    msg('Carregando a versão mais nova do painel…');
+    return pedir('site_html').then(function (j) {
+      if (!j || !j.ok || !j.html) throw new Error((j && j.mensagem) || 'resposta vazia');
+      guardar(j.v, j.html);
+      mostrar(j.html);
+    });
+  }
+  function falhou(e, guardado) {
+    if (guardado) return mostrar(guardado.h);
+    msg('Não consegui carregar o painel (' + (e && e.message ? e.message : e) + '). Recarregue a página em alguns segundos.');
+  }
+
+  lerGuardado().then(function (guardado) {
+    var respondeu = false;
+    var tempo = setTimeout(function () {
+      // Backend demorou: abre a versão guardada e confere a nova para a próxima vez
+      if (!respondeu && guardado) mostrar(guardado.h);
+    }, ESPERA_VERSAO);
+    pedir('site_versao').then(function (j) {
+      respondeu = true;
+      clearTimeout(tempo);
+      if (!j || !j.ok) throw new Error((j && j.mensagem) || 'sem versão');
+      if (guardado && guardado.v === j.v) return mostrar(guardado.h);
+      if (pronto) {
+        // já abriu a guardada: só baixa a nova para a próxima vez
+        return pedir('site_html').then(function (k) { if (k && k.ok && k.html) guardar(k.v, k.html); });
+      }
+      return baixar(guardado);
+    }).catch(function (e) {
+      respondeu = true;
+      clearTimeout(tempo);
+      if (pronto) return;
+      if (guardado) return mostrar(guardado.h);
+      baixar(null).catch(function (e2) { falhou(e2, null); });
+    });
+  });
+})();
+</script>
+</body>
+</html>
