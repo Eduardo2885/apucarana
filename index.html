@@ -4,8 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EDEME</title>
+<meta name="theme-color" content="#0a1630">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="EDEME">
 <!--
-  CARREGADOR DO SITE EDEME - versão 1.0 - 04/12/2026
+  CARREGADOR DO SITE EDEME - versão 1.1 (app instalável) - 13/12/2026
   Cole este código UMA ÚLTIMA VEZ no Google Sites (Incorporar > Código),
   no lugar do código grande do site. Depois disso o site é buscado sozinho
   do Google Drive (pasta "EDEME - Codigo do sistema/site", vale o arquivo mais novo),
@@ -35,7 +43,36 @@
     document.open();
     document.write(html);
     document.close();
+    tagsApp();
   }
+  // mantém o app instalável depois que a página do sistema substitui esta
+  function tagsApp() {
+    try {
+      var h = document.head || document.getElementsByTagName('head')[0];
+      if (!h) return;
+      var itens = [
+        ['link', { rel: 'manifest', href: '/manifest.webmanifest' }],
+        ['link', { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' }],
+        ['link', { rel: 'icon', type: 'image/png', sizes: '192x192', href: '/icon-192.png' }],
+        ['meta', { name: 'theme-color', content: '#0a1630' }],
+        ['meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }],
+        ['meta', { name: 'mobile-web-app-capable', content: 'yes' }],
+        ['meta', { name: 'apple-mobile-web-app-title', content: 'EDEME' }]
+      ];
+      itens.forEach(function (it) {
+        var a = it[1];
+        var seletor = it[0] === 'link' ? 'link[rel="' + a.rel + '"]' : 'meta[name="' + a.name + '"]';
+        if (h.querySelector(seletor)) return;
+        var el = document.createElement(it[0]);
+        for (var k in a) el.setAttribute(k, a[k]);
+        h.appendChild(el);
+      });
+    } catch (e) {}
+  }
+  // service worker leve: só permite instalar como app, não guarda nem intercepta nada
+  try {
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
+  } catch (e) {}
   function msg(t) { var m = document.getElementById('ldrMsg'); if (m) m.textContent = t; }
 
   function lerGuardado() {
