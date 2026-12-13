@@ -44,6 +44,8 @@
     document.write(html);
     document.close();
     tagsApp();
+    // a tela de entrada pode trocar a página de novo (login): confere de vez em quando (custo desprezível)
+    setInterval(tagsApp, 2000);
   }
   // mantém o app instalável depois que a página do sistema substitui esta
   function tagsApp() {
